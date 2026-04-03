@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAN Share - 局域网文件共享</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f7f9fa;
+            --bg-hover: #e7e9ea;
+            --border-color: #cfd9de;
+            --text-primary: #0f1419;
+            --text-secondary: #536471;
+            --accent: #1d9bf0;
+            --accent-hover: #1a8cd8;
+            --success: #00ba7c;
+            --danger: #f4212e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+        }
+
+        /* Header */
+        .header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn:hover {
+            background-color: var(--bg-hover);
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .input-content {
+            flex: 1;
+        }
+
+        .text-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 17px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            min-height: 52px;
+            max-height: 200px;
+        }
+
+        .text-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .input-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .share-btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 9999px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .share-btn:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+        }
+
+        .share-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Messages List */
+        .messages-list {
+            padding: 0;
+        }
+
+        .message-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 12px;
+            transition: background-color 0.2s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+        }
+
+        .message-item:hover {
+            background-color: var(--bg-secondary);
+        }
+
+        .message-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .message-author {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .message-time {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .message-text {
+            font-size: 15px;
+            line-height: 1.5;
+            color: var(--text-primary);
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 9999px;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background-color: rgba(29, 155, 240, 0.1);
+            color: var(--accent);
+        }
+
+        .action-btn.copied {
+            color: var(--success);
+        }
+
+        .action-btn.delete:hover {
+            background-color: rgba(244, 33, 46, 0.1);
+            color: var(--danger);
+        }
+
+        /* Empty State */
+        .empty-state {
+            padding: 60px 20px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 15px;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background-color: var(--accent);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 9999px;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Icons */
+        .icon {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 640px) {
+            .container {
+                border-left: none;
+                border-right: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>局域网共享</h1>
+            <div class="header-actions">
+                <button class="icon-btn" id="refreshBtn" title="刷新">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M12 4c4.97 0 9 4.03 9 9s-4.03 9-9 9-9-4.03-9-9c0-1.76.51-3.4 1.39-4.78L2.54 5.98C1.49 7.56.86 9.43.86 11.5c0 5.8 4.7 10.5 10.5 10.5s10.5-4.7 10.5-10.5S17.16 1 11.36 1c-2.17 0-4.17.66-5.84 1.79L12 4zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V9H11z"/>
+                    </svg>
+                </button>
+                <button class="icon-btn delete" id="clearAllBtn" title="清空所有">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M19 6h-4.18A3 3 0 0 0 13 4h-2a3 3 0 0 0-1.82 2H5a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zm-7-1a1 1 0 0 1 1 1h-2a1 1 0 0 1 1-1zM4 10a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-9zm5.5 2.5a.5.5 0 0 0-.5.5v5a.5.5 0 0 0 1 0v-5a.5.5 0 0 0-.5-.5zm4 0a.5.5 0 0 0-.5.5v5a.5.5 0 0 0 1 0v-5a.5.5 0 0 0-.5-.5z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <div class="avatar">我</div>
+                <div class="input-content">
+                    <textarea 
+                        class="text-input" 
+                        id="messageInput" 
+                        placeholder="有什么想分享的？"
+                        rows="1"
+                    ></textarea>
+                </div>
+            </div>
+            <div class="input-actions">
+                <button class="share-btn" id="shareBtn">分享</button>
+            </div>
+        </div>
+
+        <div class="messages-list" id="messagesList">
+            <div class="empty-state" id="emptyState">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                </svg>
+                <p>还没有分享内容，开始输入吧！</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_URL = '';
+        const messageInput = document.getElementById('messageInput');
+        const shareBtn = document.getElementById('shareBtn');
+        const messagesList = document.getElementById('messagesList');
+        const emptyState = document.getElementById('emptyState');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const toast = document.getElementById('toast');
+
+        // 自动调整输入框高度
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 200) + 'px';
+        });
+
+        // 发送消息
+        async function sendMessage() {
+            const content = messageInput.value.trim();
+            if (!content) return;
+
+            shareBtn.disabled = true;
+            shareBtn.textContent = '发送中...';
+
+            try {
+                const response = await fetch(`${API_URL}/api/messages`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content })
+                });
+
+                if (response.ok) {
+                    messageInput.value = '';
+                    messageInput.style.height = 'auto';
+                    showToast('已分享！');
+                    loadMessages();
+                } else {
+                    showToast('发送失败，请重试');
+                }
+            } catch (error) {
+                showToast('网络错误，请检查连接');
+            } finally {
+                shareBtn.disabled = false;
+                shareBtn.textContent = '分享';
+            }
+        }
+
+        shareBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 消息数据缓存
+        let cachedMessages = [];
+
+        // 加载消息
+        async function loadMessages() {
+            try {
+                const response = await fetch(`${API_URL}/api/messages`);
+                const result = await response.json();
+
+                if (result.success && result.data) {
+                    updateMessages(result.data);
+                }
+            } catch (error) {
+                console.error('Failed to load messages:', error);
+            }
+        }
+
+        // 创建消息 DOM 元素
+        function createMessageElement(msg) {
+            const div = document.createElement('div');
+            div.className = 'message-item';
+            div.dataset.id = msg.id;
+            div.innerHTML = `
+                <div class="avatar" style="background: linear-gradient(135deg, #8b5cf6, #ec4899);">S</div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="message-author">分享</span>
+                        <span class="message-time">${formatTime(msg.created_at)}</span>
+                    </div>
+                    <div class="message-text">${escapeHtml(msg.content)}</div>
+                    <div class="message-actions">
+                        <button class="action-btn" onclick="copyMessage('${msg.id}', this)">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                            </svg>
+                            <span>复制</span>
+                        </button>
+                        <button class="action-btn delete" onclick="deleteMessage('${msg.id}')">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                            </svg>
+                            <span>删除</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        // 智能更新消息列表（diff 算法）
+        function updateMessages(newMessages) {
+            const oldMessages = cachedMessages;
+            const oldIds = new Set(oldMessages.map(m => m.id));
+            const newIds = new Set(newMessages.map(m => m.id));
+
+            // 找出新增的消息
+            const addedMessages = newMessages.filter(m => !oldIds.has(m.id));
+            // 找出删除的消息
+            const removedIds = [...oldIds].filter(id => !newIds.has(id));
+            // 找出需要更新的消息（时间格式化可能变化）
+            const updatedMessages = newMessages.filter(m => {
+                const old = oldMessages.find(om => om.id === m.id);
+                return old && (old.content !== m.content || old.created_at !== m.created_at);
+            });
+
+            // 如果没有变化，直接返回
+            if (addedMessages.length === 0 && removedIds.length === 0 && updatedMessages.length === 0) {
+                // 更新时间显示
+                updateTimeDisplay();
+                return;
+            }
+
+            // 处理空状态
+            if (newMessages.length === 0) {
+                messagesList.innerHTML = '';
+                messagesList.appendChild(emptyState);
+                emptyState.style.display = 'block';
+                cachedMessages = newMessages;
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            // 删除 DOM 元素
+            removedIds.forEach(id => {
+                const el = document.querySelector(`[data-id="${id}"]`);
+                if (el) {
+                    el.style.animation = 'slideOut 0.3s ease-out forwards';
+                    setTimeout(() => el.remove(), 300);
+                }
+            });
+
+            // 更新现有消息内容
+            updatedMessages.forEach(msg => {
+                const el = document.querySelector(`[data-id="${msg.id}"]`);
+                if (el) {
+                    const textEl = el.querySelector('.message-text');
+                    const timeEl = el.querySelector('.message-time');
+                    if (textEl) textEl.textContent = msg.content;
+                    if (timeEl) timeEl.textContent = formatTime(msg.created_at);
+                }
+            });
+
+            // 添加新消息（保持时间倒序）
+            addedMessages.forEach((msg, index) => {
+                const el = createMessageElement(msg);
+                el.style.animationDelay = `${index * 0.05}s`;
+
+                // 找到正确的插入位置（按时间倒序）
+                const insertIndex = newMessages.findIndex(m => m.id === msg.id);
+                const existingEls = messagesList.querySelectorAll('.message-item');
+
+                if (insertIndex === 0 || existingEls.length === 0) {
+                    // 插入到最前面
+                    messagesList.insertBefore(el, messagesList.firstChild);
+                } else if (insertIndex >= existingEls.length) {
+                    // 插入到最后
+                    messagesList.appendChild(el);
+                } else {
+                    // 插入到指定位置
+                    messagesList.insertBefore(el, existingEls[insertIndex]);
+                }
+            });
+
+            // 更新缓存
+            cachedMessages = newMessages;
+        }
+
+        // 更新时间显示（不重新渲染）
+        function updateTimeDisplay() {
+            document.querySelectorAll('.message-item').forEach(el => {
+                const id = el.dataset.id;
+                const msg = cachedMessages.find(m => m.id === id);
+                if (msg) {
+                    const timeEl = el.querySelector('.message-time');
+                    if (timeEl) timeEl.textContent = formatTime(msg.created_at);
+                }
+            });
+        }
+
+        // 复制消息
+        async function copyMessage(id, btn) {
+            const messageItem = document.querySelector(`[data-id="${id}"]`);
+            const text = messageItem.querySelector('.message-text').textContent;
+
+            try {
+                await navigator.clipboard.writeText(text);
+                btn.classList.add('copied');
+                btn.querySelector('span').textContent = '已复制';
+                showToast('已复制到剪贴板');
+
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.querySelector('span').textContent = '复制';
+                }, 2000);
+            } catch (err) {
+                showToast('复制失败');
+            }
+        }
+
+        // 删除消息
+        async function deleteMessage(id) {
+            // 立即从 DOM 移除，带动画
+            const el = document.querySelector(`[data-id="${id}"]`);
+            if (el) {
+                el.style.animation = 'slideOut 0.3s ease-out forwards';
+                setTimeout(() => {
+                    el.remove();
+                    // 检查是否需要显示空状态
+                    if (messagesList.querySelectorAll('.message-item').length === 0) {
+                        messagesList.appendChild(emptyState);
+                        emptyState.style.display = 'block';
+                    }
+                }, 300);
+            }
+
+            // 更新缓存
+            cachedMessages = cachedMessages.filter(m => m.id !== id);
+
+            try {
+                const response = await fetch(`${API_URL}/api/messages/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showToast('已删除');
+                } else {
+                    showToast('删除失败');
+                    // 失败时重新加载以同步状态
+                    loadMessages();
+                }
+            } catch (error) {
+                showToast('网络错误');
+                loadMessages();
+            }
+        }
+
+        // 清空所有
+        async function clearAllMessages() {
+            try {
+                const response = await fetch(`${API_URL}/api/messages`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showToast('已清空所有内容');
+                    loadMessages();
+                } else {
+                    showToast('操作失败');
+                }
+            } catch (error) {
+                showToast('网络错误');
+            }
+        }
+
+        clearAllBtn.addEventListener('click', clearAllMessages);
+        refreshBtn.addEventListener('click', () => {
+            loadMessages();
+            showToast('已刷新');
+        });
+
+        // 格式化时间
+        function formatTime(isoString) {
+            const date = new Date(isoString);
+            const now = new Date();
+            const diff = now - date;
+
+            if (diff < 60000) return '刚刚';
+            if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
+            if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
+            return date.toLocaleDateString('zh-CN');
+        }
+
+        // 转义 HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 显示提示
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // 初始加载
+        loadMessages();
+
+        // 自动刷新（每10秒）
+        setInterval(loadMessages, 10000);
+    </script>
+</body>
+</html>
